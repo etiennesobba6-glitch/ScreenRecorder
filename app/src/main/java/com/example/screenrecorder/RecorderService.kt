@@ -50,7 +50,7 @@ class RecorderService : Service() {
     private var posX = 0
     private var posY = 0
 
-    private val factors = floatArrayOf(0.015f, 0.025f, 0.04f, 0.07f, 0.12f)
+    private val factors = floatArrayOf(0.004f, 0.008f, 0.015f, 0.025f, 0.04f, 0.07f, 0.12f)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -67,8 +67,9 @@ class RecorderService : Service() {
         val mic = intent?.getBooleanExtra("mic", true) ?: true
         val quality = intent?.getIntExtra("quality", 0) ?: 0
         val fps = intent?.getIntExtra("fps", 30) ?: 30
-        val weight = intent?.getIntExtra("weight", 2) ?: 2
+        val weight = intent?.getIntExtra("weight", 4) ?: 4
         val floating = intent?.getBooleanExtra("floating", true) ?: true
+        val hevc = intent?.getBooleanExtra("hevc", false) ?: false
         val data: Intent? = if (Build.VERSION.SDK_INT >= 33)
             intent?.getParcelableExtra("data", Intent::class.java)
         else
@@ -86,7 +87,7 @@ class RecorderService : Service() {
         }, null)
 
         try {
-            startRecording(mic, quality, fps, weight)
+            startRecording(mic, quality, fps, weight, hevc)
         } catch (e: Exception) {
             Toast.makeText(this, "Erreur: " + e.message, Toast.LENGTH_LONG).show()
             stopSelf()
@@ -280,7 +281,7 @@ class RecorderService : Service() {
         try { wm?.addView(b, p) } catch (e: Exception) { }
     }
 
-    private fun startRecording(mic: Boolean, quality: Int, fps: Int, weight: Int) {
+    private fun startRecording(mic: Boolean, quality: Int, fps: Int, weight: Int, hevc: Boolean) {
         val metrics = resources.displayMetrics
         var w = metrics.widthPixels
         var h = metrics.heightPixels
@@ -295,7 +296,7 @@ class RecorderService : Service() {
         val width = w / 2 * 2
         val height = h / 2 * 2
         val factor = factors[weight.coerceIn(0, factors.size - 1)]
-        val bitrate = (width.toLong() * height * fps * factor).toInt().coerceIn(250_000, 20_000_000)
+        val bitrate = (width.toLong() * height * fps * factor).toInt().coerceIn(60_000, 20_000_000)
 
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, "rec_" + System.currentTimeMillis() + ".mp4")
@@ -309,10 +310,11 @@ class RecorderService : Service() {
             if (mic) setAudioSource(MediaRecorder.AudioSource.MIC)
             setVideoSource(MediaRecorder.VideoSource.SURFACE)
             setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            setVideoEncoder(MediaRecorder.VideoEncoder.H264)
+            setVideoEncoder(if (hevc) MediaRecorder.VideoEncoder.HEVC else MediaRecorder.VideoEncoder.H264)
             if (mic) {
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                setAudioEncodingBitRate(if (weight <= 1) 64_000 else 128_000)
+                setAudioEncodingBitRate(if (weight <= 1) 32_000 else if (weight <= 3) 64_000 else 128_000)
+                setAudioChannels(if (weight <= 1) 1 else 2)
                 setAudioSamplingRate(44100)
             }
             setVideoSize(width, height)

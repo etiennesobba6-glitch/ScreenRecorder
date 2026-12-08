@@ -28,14 +28,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var micBox: CheckBox
     private lateinit var floatBox: CheckBox
+    private lateinit var hevcBox: CheckBox
     private lateinit var qualitySpinner: Spinner
     private lateinit var fpsSpinner: Spinner
     private lateinit var weightSpinner: Spinner
 
-    private val qualityLabels = arrayOf("Ecran natif", "1080p", "720p", "480p")
-    private val qualityValues = intArrayOf(0, 1080, 720, 480)
-    private val fpsValues = intArrayOf(30, 24, 15, 60)
+    private val qualityLabels = arrayOf("Ecran natif", "1080p", "720p", "480p", "360p", "240p")
+    private val qualityValues = intArrayOf(0, 1080, 720, 480, 360, 240)
+    private val fpsValues = intArrayOf(30, 24, 15, 10, 5, 60)
     private val weightLabels = arrayOf(
+        "Extreme (~1 Mo/min)",
+        "Minimal (~2 Mo/min)",
         "Ultra leger (~4 Mo/min)",
         "Tres leger (~6 Mo/min)",
         "Leger (~10 Mo/min)",
@@ -57,6 +60,7 @@ class MainActivity : AppCompatActivity() {
                     putExtra("fps", fpsValues[fpsSpinner.selectedItemPosition])
                     putExtra("weight", weightSpinner.selectedItemPosition)
                     putExtra("floating", floatBox.isChecked)
+                    putExtra("hevc", hevcBox.isChecked)
                 }
                 startForegroundService(intent)
                 Toast.makeText(this, "Enregistrement demarre", Toast.LENGTH_SHORT).show()
@@ -96,6 +100,7 @@ class MainActivity : AppCompatActivity() {
             isChecked = true
         }
         val qualityTitle = TextView(this).apply { text = "Resolution" }
+        hevcBox = CheckBox(this).apply { text = "H.265 : fichiers plus petits (lecture moins universelle)" }
         qualitySpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity,
                 android.R.layout.simple_spinner_dropdown_item, qualityLabels)
@@ -113,7 +118,7 @@ class MainActivity : AppCompatActivity() {
         weightSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity,
                 android.R.layout.simple_spinner_dropdown_item, weightLabels)
-            setSelection(2)
+            setSelection(4)
         }
         val startBtn = Button(this).apply { text = "Demarrer" }
         val stopBtn = Button(this).apply { text = "Arreter" }
@@ -123,6 +128,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(status)
         layout.addView(micBox)
         layout.addView(floatBox)
+        layout.addView(hevcBox)
         layout.addView(qualityTitle)
         layout.addView(qualitySpinner)
         layout.addView(fpsTitle)
